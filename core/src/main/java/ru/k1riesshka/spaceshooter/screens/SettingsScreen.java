@@ -103,6 +103,7 @@ public class SettingsScreen implements Screen {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 clearRecordsLabel.setText("records cleared!");
+                MemoryManager.saveTableOfRecords(new java.util.ArrayList<>());
             }
         });
 
