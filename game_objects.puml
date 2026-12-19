@@ -1,0 +1,62 @@
+@startuml
+class ru.k1riesshka.spaceshooter.objects.BulletObject {
+- boolean wasHit
++ boolean hasToBeDestroyed()
++ void hit()
+}
+
+
+class ru.k1riesshka.spaceshooter.objects.GameObject {
+# int x
+# int y
+# short cBits
+# int width
+# int height
+# World world
+# Texture texture
+# Body body
+- Body createBody(float,float,World)
++ void draw(SpriteBatch)
++ int getX()
++ void setX(int)
++ int getY()
++ void setY(int)
++ int getWidth()
++ void setWidth(int)
++ int getHeight()
++ void setHeight(int)
++ Body getBody()
++ void dispose()
++ void hit()
+}
+
+
+class ru.k1riesshka.spaceshooter.objects.TrashObject {
+- {static} int paddingHorizontal
+- int hp
++ boolean isInFrame()
++ void hit()
++ boolean isDestroyed()
+}
+
+
+class ru.k1riesshka.spaceshooter.objects.ShipObject {
+- float shootTimer
+- int hp
++ int getHp()
++ void setHp(int)
+- void putInFrame()
++ void draw(SpriteBatch)
++ void move(Vector3)
++ boolean needToShoot(float)
++ void hit()
++ boolean isAlive()
+}
+
+
+
+
+ru.k1riesshka.spaceshooter.objects.GameObject <|-- ru.k1riesshka.spaceshooter.objects.BulletObject
+ru.k1riesshka.spaceshooter.objects.GameObject <|-- ru.k1riesshka.spaceshooter.objects.TrashObject
+ru.k1riesshka.spaceshooter.objects.GameObject <|-- ru.k1riesshka.spaceshooter.objects.ShipObject
+@enduml
