@@ -342,9 +342,9 @@ public class GameScreen implements Screen {
                         ((BombObject) asteroid).markDetonated();
                         triggerBombExplosion(asteroid.getX(), asteroid.getY(), 350f);
                     } else {
-                        score += 3;
+                        score += 1;
                         session.updateScore((int) score);
-                        spawnFloatingText("+3", asteroid.getX(), asteroid.getY(), Color.GOLD);
+                        spawnFloatingText("+1", asteroid.getX(), asteroid.getY(), Color.WHITE);
                     }
                 }
 
