@@ -19,6 +19,10 @@ public class BulletObject extends GameObject {
         return wasHit || (getY() - height / 2 > GameSettings.SCREEN_HEIGHT);
     }
 
+    public boolean isTooFar(ShipObject shipObject) {
+        return Math.abs(shipObject.getY() - getY()) > 500;
+    }
+
     @Override
     public void hit() {
         wasHit = true;

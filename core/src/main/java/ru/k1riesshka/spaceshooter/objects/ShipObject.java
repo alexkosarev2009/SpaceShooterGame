@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.physics.box2d.World;
 
 import ru.k1riesshka.spaceshooter.constants.GameSettings;
+import ru.k1riesshka.spaceshooter.utilities.SoundManager;
 
 public class ShipObject extends GameObject {
     private float shootTimer;
@@ -63,6 +64,7 @@ public class ShipObject extends GameObject {
     @Override
     public void hit() {
         hp -= 1;
+        if (hp > 0) SoundManager.playPlayerHitSound();
     }
 
     public boolean isAlive() {

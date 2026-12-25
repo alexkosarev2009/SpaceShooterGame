@@ -22,6 +22,7 @@ import ru.k1riesshka.spaceshooter.utilities.ContactManager;
 import ru.k1riesshka.spaceshooter.screens.GameScreen;
 import ru.k1riesshka.spaceshooter.utilities.FontBuilder;
 import ru.k1riesshka.spaceshooter.utilities.MemoryManager;
+import ru.k1riesshka.spaceshooter.utilities.SoundManager;
 
 public class SpaceShooterGame extends Game {
     public SpriteBatch batch;
@@ -86,7 +87,7 @@ public class SpaceShooterGame extends Game {
         contactManager = new ContactManager(world);
 
         gameScreen = new GameScreen(this);
-        gameScreen.setSoundsOn(isSoundOn);
+        SoundManager.setSoundsOn(isSoundOn);
         return gameScreen;
     }
 

@@ -17,6 +17,8 @@ public class GameSettings {
     public static final float STARTING_TRASH_APPEARANCE_COOL_DOWN = 1000f;
     public static final int TRASH_WIDTH = 140;
     public static final int TRASH_HEIGHT = 100;
+    public static final int ASTEROID_WIDTH = 150;
+    public static final int ASTEROID_HEIGHT = 150;
     public static final float BULLET_VELOCITY = 200f;
     public static final float SHOOT_INTERVAL = 0.5f;
 

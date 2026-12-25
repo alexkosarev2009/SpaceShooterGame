@@ -58,7 +58,11 @@ public class SessionManager {
     }
 
     private float getTrashPeriodCoolDown() {
-        return (float) Math.exp(-0.001 * (TimeUtils.millis() - sessionStartTime) / 1000);
+        float factor = 1f / (1f + score * 0.015f);
+        return Math.max(0.35f, factor);
+    }
+    public float getSpeedMultiplier() {
+        return Math.min(2.2f, 1f + (score * 0.004f));
     }
 
     public void pauseGame() {

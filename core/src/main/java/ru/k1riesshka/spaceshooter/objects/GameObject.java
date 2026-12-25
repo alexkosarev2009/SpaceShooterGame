@@ -10,6 +10,8 @@ import com.badlogic.gdx.physics.box2d.CircleShape;
 import com.badlogic.gdx.physics.box2d.FixtureDef;
 import com.badlogic.gdx.physics.box2d.World;
 
+import ru.k1riesshka.spaceshooter.constants.GameSettings;
+
 public class GameObject {
     protected int x;
     protected int y;
@@ -40,13 +42,17 @@ public class GameObject {
         Body body = world.createBody(def); // создаём в мире world объект по описанному нами определению
 
         CircleShape circleShape = new CircleShape(); // задаём коллайдер в форме круга
-        circleShape.setRadius(Math.max(width, height) * SCALE / 2f); // определяем радиус круга коллайдера
+        circleShape.setRadius(Math.max(width, height) * SCALE / 2.5f); // определяем радиус круга коллайдера
 
         FixtureDef fixtureDef = new FixtureDef();
         fixtureDef.filter.categoryBits = cBits;
         fixtureDef.shape = circleShape; // устанавливаем коллайдер
         fixtureDef.density = 0.1f; // устанавливаем плотность тела
         fixtureDef.friction = 1f; // устанвливаем коэффициент трения
+
+        if (cBits == GameSettings.BULLET_BIT || cBits == GameSettings.SHIP_BIT) {
+            fixtureDef.isSensor = true;
+        }
 
         body.createFixture(fixtureDef).setUserData(this); // создаём fixture по описанному нами определению
         circleShape.dispose(); // так как коллайдер уже скопирован в fixutre, то circleShape может быть отчищена, чтобы не забивать оперативную память.

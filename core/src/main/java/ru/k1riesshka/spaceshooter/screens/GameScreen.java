@@ -6,7 +6,10 @@ import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Interpolation;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -24,8 +27,13 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
+import java.util.Random;
+
 import ru.k1riesshka.spaceshooter.constants.GameResources;
 import ru.k1riesshka.spaceshooter.constants.GameState;
+import ru.k1riesshka.spaceshooter.objects.AsteroidObject;
+import ru.k1riesshka.spaceshooter.objects.BombObject;
+import ru.k1riesshka.spaceshooter.utilities.Animator;
 import ru.k1riesshka.spaceshooter.utilities.MemoryManager;
 import ru.k1riesshka.spaceshooter.utilities.SessionManager;
 import ru.k1riesshka.spaceshooter.constants.GameSettings;
@@ -33,6 +41,7 @@ import ru.k1riesshka.spaceshooter.SpaceShooterGame;
 import ru.k1riesshka.spaceshooter.objects.BulletObject;
 import ru.k1riesshka.spaceshooter.objects.ShipObject;
 import ru.k1riesshka.spaceshooter.objects.TrashObject;
+import ru.k1riesshka.spaceshooter.utilities.SoundManager;
 
 public class GameScreen implements Screen {
 
@@ -73,16 +82,21 @@ public class GameScreen implements Screen {
     private int lastHp = GameSettings.SHIP_MAX_HP;
     private long lastScore = 0;
 
-    private Sound shootSound;
-    private float volume = 1f;
-
     private Table endedTable;
     private Label endedTitleLabel;
     private Label recordsLabel;
     private TextButton endedHomeButton;
 
+    private Texture asteroidTexture;
+    private Texture asteroidExplodeSheet;
+    private Animation<TextureRegion> asteroidExplodeAnimation;
+    private Random random;
+    private TextButton endedRestartButton;
+
+
     public GameScreen(SpaceShooterGame game) {
         this.game = game;
+        this.random = new Random();
     }
 
     @Override
@@ -94,6 +108,12 @@ public class GameScreen implements Screen {
         shipTexture = new Texture(GameResources.SHIP_IMG_PATH);
         trashTexture = new Texture(GameResources.TRASH_IMG_PATH);
         bulletTexture = new Texture(GameResources.BULLET_IMG_PATH);
+        asteroidTexture = new Texture(GameResources.ASTEROID_IMG_PATH);
+        asteroidExplodeSheet = new Texture(GameResources.ASTEROID_EXPLODE_IMG_PATH);
+        asteroidExplodeSheet.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
+        asteroidExplodeAnimation = Animator.loadAnimation(asteroidExplodeSheet, 7, 0.05f);
+
 
         shipObject = new ShipObject(
             GameSettings.SCREEN_WIDTH / 2, 150,
@@ -125,7 +145,8 @@ public class GameScreen implements Screen {
 
         initEndedTable();
 
-        shootSound = Gdx.audio.newSound(Gdx.files.internal(GameResources.SHOOT_SFX_PATH));
+        SoundManager.load();
+
     }
 
     @Override
@@ -138,15 +159,35 @@ public class GameScreen implements Screen {
                 endedTable.setVisible(false);
 
                 if (session.shouldSpawnTrash()) {
-                    TrashObject trashObject = new TrashObject(
-                        GameSettings.TRASH_WIDTH, GameSettings.TRASH_HEIGHT,
-                        trashTexture,
-                        game.world
-                    );
-                    trashObjects.add(trashObject);
+                    float chance = MathUtils.random();
+                    if (chance < 0.12f) {
+                        BombObject bomb = new BombObject(
+                            GameSettings.ASTEROID_WIDTH,
+                            GameSettings.ASTEROID_HEIGHT,
+                            asteroidTexture,
+                            game.world,
+                            asteroidExplodeAnimation
+                        );
+                        bomb.getBody().setLinearVelocity(0, -GameSettings.TRASH_VELOCITY * session.getSpeedMultiplier());
+                        trashObjects.add(bomb);
+                    } else if (chance < 0.56f) {
+                        AsteroidObject asteroidObject = new AsteroidObject(
+                            MathUtils.random(GameSettings.ASTEROID_WIDTH, GameSettings.ASTEROID_WIDTH + 100),
+                            MathUtils.random(GameSettings.ASTEROID_HEIGHT, GameSettings.ASTEROID_HEIGHT + 100),
+                            asteroidTexture, game.world, asteroidExplodeAnimation
+                        );
+                        asteroidObject.getBody().setLinearVelocity(0, -GameSettings.TRASH_VELOCITY * session.getSpeedMultiplier());
+                        trashObjects.add(asteroidObject);
+                    } else {
+                        TrashObject trashObject = new TrashObject(
+                            GameSettings.TRASH_WIDTH, GameSettings.TRASH_HEIGHT, trashTexture, game.world
+                        );
+                        trashObject.getBody().setLinearVelocity(0, -GameSettings.TRASH_VELOCITY * session.getSpeedMultiplier());
+                        trashObjects.add(trashObject);
+                    }
                 }
-
-                if (shipObject.needToShoot(delta)) {
+                float fireRateMultiplier = Math.min(2.5f, 1f + (score / 50) * 0.25f);
+                if (shipObject.needToShoot(delta * fireRateMultiplier)) {
                     BulletObject laserBullet = new BulletObject(
                         bulletTexture,
                         shipObject.getX(),
@@ -155,11 +196,11 @@ public class GameScreen implements Screen {
                         game.world
                     );
                     bullets.add(laserBullet);
-                    shootSound.play(volume);
+                    SoundManager.playShoot();
                 }
 
                 updateBullets();
-                updateTrash();
+                updateTrash(delta);
                 updateHUD();
                 updateShip();
 
@@ -247,7 +288,9 @@ public class GameScreen implements Screen {
 
         shipObject.draw(game.batch);
 
-        for (TrashObject trash : trashObjects) trash.draw(game.batch);
+        for (TrashObject trash : trashObjects) {
+            trash.draw(game.batch);
+        }
 
         for (BulletObject bulletObject : bullets) bulletObject.draw(game.batch);
 
@@ -259,20 +302,82 @@ public class GameScreen implements Screen {
         game.batch.end();
     }
 
-    private void updateTrash() {
+    private void updateTrash(float delta) {
         for (int i = 0; i < trashObjects.size; i++) {
-            if (!trashObjects.get(i).isInFrame() || trashObjects.get(i).isDestroyed()) {
-                game.world.destroyBody(trashObjects.get(i).getBody());
-                trashObjects.removeIndex(i--);
-                score++;
-                session.updateScore((int) score);
+            TrashObject trash = trashObjects.get(i);
+
+            if (trash instanceof AsteroidObject) {
+                AsteroidObject asteroid = (AsteroidObject) trash;
+                asteroid.update(delta);
+
+                if (asteroid.isExploding() && !asteroid.isBodyDestroyed()) {
+                    game.world.destroyBody(asteroid.getBody());
+                    asteroid.markBodyDestroyed();
+                    if (asteroid instanceof BombObject && !((BombObject) asteroid).hasDetonated()) {
+                        ((BombObject) asteroid).markDetonated();
+                        triggerBombExplosion(asteroid.getX(), asteroid.getY(), 350f);
+                    } else {
+                        score += 3;
+                        session.updateScore((int) score);
+                        spawnFloatingText("+3", asteroid.getX(), asteroid.getY(), Color.GOLD);
+                    }
+                }
+
+                if (asteroid.isAnimationFinished() || (!asteroid.isExploding() && !asteroid.isInFrame())) {
+                    if (!asteroid.isBodyDestroyed()) {
+                        game.world.destroyBody(asteroid.getBody());
+                    }
+                    trashObjects.removeIndex(i--);
+                }
+            } else {
+                trash.update(delta);
+                if (!trash.isInFrame() || trash.isDestroyed()) {
+                    game.world.destroyBody(trash.getBody());
+                    trashObjects.removeIndex(i--);
+                    score += 3;
+                    spawnFloatingText("+3", trash.getX(), trash.getY(), Color.GOLD);
+                    session.updateScore((int) score);
+                }
             }
         }
     }
 
+    private void triggerBombExplosion(float bombX, float bombY, float radius) {
+        SoundManager.playPlayerDieSound();
+        for (TrashObject other : trashObjects) {
+            if (!other.isDestroyed()) {
+                float dx = other.getX() - bombX;
+                float dy = other.getY() - bombY;
+                if (dx * dx + dy * dy <= radius * radius) {
+                    other.destroyImmediately();
+                }
+            }
+        }
+
+        Image shockwave = new Image(lifeTexture);
+        shockwave.setSize(40, 40);
+        shockwave.setOrigin(Align.center);
+        shockwave.setPosition(bombX - 20, bombY - 20);
+        shockwave.setColor(1f, 0.35f, 0.1f, 0.75f);
+        shockwave.setTouchable(Touchable.disabled);
+
+        shockwave.addAction(Actions.sequence(
+            Actions.parallel(
+                Actions.scaleTo((radius * 2f) / 40f, (radius * 2f) / 40f, 0.25f, Interpolation.pow2Out),
+                Actions.fadeOut(0.25f)
+            ),
+            Actions.removeActor()
+        ));
+
+        stage.addActor(shockwave);
+        spawnFloatingText("BOOM!", bombX, bombY, Color.ORANGE);
+    }
+
+
+
     private void updateBullets() {
         for (int i = 0; i < bullets.size; i++) {
-            if (bullets.get(i).hasToBeDestroyed()) {
+            if (bullets.get(i).hasToBeDestroyed() || bullets.get(i).isTooFar(shipObject)) {
                 game.world.destroyBody(bullets.get(i).getBody());
                 bullets.removeIndex(i--);
             }
@@ -281,6 +386,8 @@ public class GameScreen implements Screen {
 
     private void updateShip() {
         if (!shipObject.isAlive()) {
+            Gdx.input.vibrate(200);
+            SoundManager.playPlayerDieSound();
             session.updateScore((int) score);
             session.endGame();
 
@@ -340,6 +447,7 @@ public class GameScreen implements Screen {
         topBarTexture.dispose();
         fullBlackoutTexture.dispose();
         shortButtonTexture.dispose();
+
     }
 
     private void initRootTable() {
@@ -466,6 +574,15 @@ public class GameScreen implements Screen {
             }
         });
 
+        endedRestartButton = new TextButton("Restart", buttonStyle);
+        endedRestartButton.getLabel().setFontScale(2f);
+        endedRestartButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                game.setScreen(game.newGameScreen());
+            }
+        });
+
         Label.LabelStyle titleStyle = new Label.LabelStyle(game.getMontserratFont(), Color.WHITE);
         endedTitleLabel = new Label("Last records", titleStyle);
         endedTitleLabel.setFontScale(3f);
@@ -475,16 +592,29 @@ public class GameScreen implements Screen {
         recordsLabel.setFontScale(1.8f);
         recordsLabel.setAlignment(Align.center);
 
-        endedTable.add(endedTitleLabel).padBottom(60).row();
-        endedTable.add(recordsLabel).padBottom(70).row();
-        endedTable.add(endedHomeButton);
+        endedTable.add(endedTitleLabel).colspan(2).padBottom(60).row();
+        endedTable.add(recordsLabel).colspan(2).padBottom(70).row();
+        endedTable.add(endedHomeButton).padRight(20);
+        endedTable.add(endedRestartButton);
     }
-    public void setSoundsOn(boolean isSoundOn) {
-        if (isSoundOn) {
-            volume = 1f;
-        }
-        else {
-            volume = 0f;
-        }
+
+    private void spawnFloatingText(String text, float x, float y, Color color) {
+        Label.LabelStyle style = new Label.LabelStyle(game.getMontserratFont(), color);
+        Label floatingLabel = new Label(text, style);
+        floatingLabel.setFontScale(1.8f);
+        floatingLabel.pack();
+
+        floatingLabel.setPosition(x - floatingLabel.getWidth() / 2f, y - floatingLabel.getHeight() / 2f);
+        floatingLabel.setTouchable(Touchable.disabled);
+
+        floatingLabel.addAction(Actions.sequence(
+            Actions.parallel(
+                Actions.moveBy(0, 60f, 0.7f, Interpolation.pow2Out),
+                Actions.fadeOut(0.7f, Interpolation.pow2In)
+            ),
+            Actions.removeActor()
+        ));
+
+        stage.addActor(floatingLabel);
     }
 }
