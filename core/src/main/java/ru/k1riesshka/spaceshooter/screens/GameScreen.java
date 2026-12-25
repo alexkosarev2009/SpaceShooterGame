@@ -92,6 +92,10 @@ public class GameScreen implements Screen {
     private Animation<TextureRegion> asteroidExplodeAnimation;
     private Random random;
     private TextButton endedRestartButton;
+    private float shakeTime = 0f;
+    private float startCameraX;
+    private float startCameraY;
+    private float shakeIntensity;
 
 
     public GameScreen(SpaceShooterGame game) {
@@ -147,10 +151,31 @@ public class GameScreen implements Screen {
 
         SoundManager.load();
 
+        this.startCameraX = camera.position.x;
+        this.startCameraY = camera.position.y;
+
+        shakeIntensity = 0f;
+        shakeTime = 0f;
+    }
+
+    public void startShake() {
+        shakeTime = 0.8f;
+        shakeIntensity = 2f;
     }
 
     @Override
     public void render(float delta) {
+        if (shakeTime > 0f) {
+            float currentIntensity = shakeIntensity * (shakeTime / 0.8f);
+
+            camera.position.x = startCameraX + (random.nextFloat() - 0.5f) * 2f * 14f * currentIntensity;
+            camera.position.y = startCameraY + (random.nextFloat() - 0.5f) * 2f * 14f * currentIntensity;
+        }
+        else {
+            camera.position.x = startCameraX;
+            camera.position.y = startCameraY;
+        }
+        shakeTime -= delta;
         switch (session.getState()) {
             case PLAYING:
                 pauseTable.setVisible(false);
@@ -386,6 +411,7 @@ public class GameScreen implements Screen {
 
     private void updateShip() {
         if (!shipObject.isAlive()) {
+            startShake();
             Gdx.input.vibrate(200);
             SoundManager.playPlayerDieSound();
             session.updateScore((int) score);
