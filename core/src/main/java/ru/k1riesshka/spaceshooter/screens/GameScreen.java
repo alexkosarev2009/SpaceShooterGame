@@ -185,7 +185,7 @@ public class GameScreen implements Screen {
 
                 if (session.shouldSpawnTrash()) {
                     float chance = MathUtils.random();
-                    if (chance < 0.12f) {
+                    if (chance < 0.12f && score > 10) {
                         BombObject bomb = new BombObject(
                             GameSettings.ASTEROID_WIDTH,
                             GameSettings.ASTEROID_HEIGHT,
